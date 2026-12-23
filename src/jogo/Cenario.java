@@ -46,18 +46,6 @@ public class Cenario {
         long tempoAtual = System.currentTimeMillis();
         long tempoRestante = (duracao - (tempoAtual - tempoInicial)) / 1000;
 
-        // O jogo não limita os quadros por segundo: a velocidade depende dos dois
-        // janela.update() deste método. Remover um deles muda o ritmo do jogo.
-        Graphics g = janela.getGameGraphics();
-        g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 20));
-        g.drawString("Tempo: " + tempoRestante + "s", 50, 100);
-        janela.update();
-
-        if (tempoRestante <= 0) {
-            return EstadoJogo.VITORIA;
-        }
-
         // Movimenta o jogador e verifica as teclas pressionadas
         player.controle(janela, teclado);
         player.caminho(cena);
@@ -88,6 +76,7 @@ public class Cenario {
         }
 
         player.life(janela);
+        janela.drawText("Tempo: " + tempoRestante + "s", 50, 100, Color.WHITE, new Font("Arial", Font.BOLD, 20));
 
         // Gera novos zumbis periodicamente (a cada intervalo)
         if (tempoAtual - ultimoSpawn >= intervaloGeracao) {
@@ -97,6 +86,9 @@ public class Cenario {
 
         if (player.vida <= 0) {
             return EstadoJogo.GAME_OVER;
+        }
+        if (tempoRestante <= 0) {
+            return EstadoJogo.VITORIA;
         }
 
         janela.update();
