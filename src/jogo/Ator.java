@@ -52,6 +52,18 @@ public class Ator extends Sprite{
     }
 
 
+    public boolean encostaEmParede(Scene cena) {
+        Point min = new Point((int)this.x, (int)this.y);
+        Point max = new Point((int)this.x + this.width, (int)this.y + this.height);
+
+        for (Object tile : cena.getTilesFromPosition(min, max)) {
+            if (controle.colisao(this, (TileInfo) tile)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean colisaoVertical(GameObject obj, GameObject obj2) {
         if(obj2.x + obj2.width <= obj.x)
             return false;

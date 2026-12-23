@@ -1,18 +1,14 @@
 package jogo;
 
 
-import jplay.Sound;
 import jplay.URL;
-import jplay.Window;
-
-
-import java.awt.*;
 
 
 public class Enemi extends Ator{
 
     int ataque = 1;
-    private boolean podeAtacar = true;
+    private static final long INTERVALO_ATAQUE = 1000;
+    private long ultimoAtaque = 0;
 
     public Enemi (int x, int y) {
         super(URL.sprite("Zumbi 02.png"), 16);
@@ -73,39 +69,20 @@ public class Enemi extends Ator{
         }
     }
 
-    public void atacar(Player player, Window window) {
-        if (this.collided(player) && podeAtacar) {
-            player.vida -= ataque;
-            //player.setSequence(,);
-            new Sound(URL.audio("hit.wav")).play();  // Som do ataque
+    public boolean estaVivo() {
+        return this.vida > 0;
+    }
 
-            // Se a vida do player for 0 ou menor, game over
-
-            podeAtacar = false;
-
-            // Inicia uma nova thread para permitir o ataque de novo após um tempo
-            new Thread(() -> {
-                try {
-                    Thread.sleep(1000);  // Atraso de 1 segundo para permitir o próximo ataque
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                } finally {
-                    podeAtacar = true;  // Permite atacar novamente após o tempo de espera
-                    // Restaura o sprite original do player após o tempo de 500ms
-                    //player.setSequence();// Troca de volta para o sprite original
-                }
-            }).start();
-
-            if (player.vida <= 0) {
-                window.drawText("GAME OVER", 400, 300, Color.WHITE);
-                new Sound(URL.audio("GAME_OVER.WAV")).play();  // Som de game over
-                player.life(window);
-
-                window.update();
-                window.delay(5000);  // Delay antes de sair
-                System.exit(0);
-            }
+    // Tira vida do jogador se estiver encostado nele, no máximo uma vez por segundo.
+    // Devolve true se o ataque aconteceu. Som, textos e fim de jogo ficam com o Cenario.
+    public boolean atacar(Player player) {
+        long agora = System.currentTimeMillis();
+        if (!estaVivo() || !this.collided(player) || agora - ultimoAtaque < INTERVALO_ATAQUE) {
+            return false;
         }
+        player.vida -= ataque;
+        ultimoAtaque = agora;
+        return true;
     }
 
 

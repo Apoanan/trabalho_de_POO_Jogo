@@ -2,6 +2,7 @@ package jogo;
 
 import jplay.Sprite;
 import jplay.URL;
+import jplay.Window;
 
 public class Tiro extends Sprite {
 
@@ -51,6 +52,10 @@ public class Tiro extends Sprite {
             update();
             movendo = false;
         }
+    }
+
+    public boolean foraDaTela(Window janela) {
+        return x + width < 0 || x > janela.getWidth() || y + height < 0 || y > janela.getHeight();
     }
 
 }

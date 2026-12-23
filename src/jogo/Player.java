@@ -2,7 +2,6 @@ package jogo;
 
 import jplay.*;
 import jplay.Window;
-import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 import java.awt.event.KeyEvent;
@@ -16,24 +15,20 @@ public class Player extends Ator{
     protected String fileName;
 
     public Player(int x, int y) {
-        super(URL.sprite("Zumbi_03.png"), 16);
+        super(URL.sprite("player.png"), 16);
         this.x = x;
         this.y = y;
         this.setTotalDuration(2000);
         this.speed = 1;
-        this.fileName = "Zumbi_03.png";
+        this.fileName = "player.png";
         this.isChangingSprite = false;
     }
 
     ControleTiros tiros = new ControleTiros();
 
-    public void atirar(Window janela, Scene cena, Keyboard teclado, Enemi inimigo) {
-
+    public void atirar(Keyboard teclado) {
         if (teclado.keyDown(KeyEvent.VK_A)){
-            tiros.adicionarTiro(x, y, direcao, cena);
-            tiros.run(inimigo);
-        } else {
-            tiros.run(inimigo);
+            tiros.adicionarTiro(x, y, direcao);
         }
     }
 
