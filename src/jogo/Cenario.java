@@ -2,6 +2,7 @@ package jogo;
 
 import jplay.Keyboard;
 import jplay.Scene;
+import jplay.Sound;
 import jplay.URL;
 import jplay.Window;
 
@@ -21,6 +22,8 @@ public class Cenario {
     private long ultimoSpawn;
     private long intervaloGeracao = 5000;
     private int maxZumbi = 20;
+    private static final int DISTANCIA_MINIMA_SPAWN = 200;
+    private static final int TENTATIVAS_SPAWN = 100;
     private int numZumbis = 0; // Controle do número de zumbis gerados
 
     // Método Construtor
@@ -35,87 +38,106 @@ public class Cenario {
         zumbis = new Enemi[maxZumbi];  // Array fixo para armazenar os inimigos
         ultimoSpawn = System.currentTimeMillis();
 
-        // Chamamento de métodos da classe no método construtor
         Som.play("gwyn_theme.mid");
-        run();
     }
 
-    // Método run, que roda os métodos das outras classes dentro da classe Cenário
-    private void run() {
-        while (true) {
-            long tempoAtual = System.currentTimeMillis();
-            long tempoRestante = (duracao - (tempoAtual - tempoInicial)) / 1000;
+    // Executa um quadro do jogo e devolve o estado em que o jogo ficou
+    public EstadoJogo atualizar() {
+        long tempoAtual = System.currentTimeMillis();
+        long tempoRestante = (duracao - (tempoAtual - tempoInicial)) / 1000;
 
-            Graphics g = janela.getGameGraphics();
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, 20));
-            g.drawString("Tempo: " + tempoRestante + "s", 50, 100);
-            janela.update();
+        // O jogo não limita os quadros por segundo: a velocidade depende dos dois
+        // janela.update() deste método. Remover um deles muda o ritmo do jogo.
+        Graphics g = janela.getGameGraphics();
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("Arial", Font.BOLD, 20));
+        g.drawString("Tempo: " + tempoRestante + "s", 50, 100);
+        janela.update();
 
-            if (tempoRestante <= 0) {
-                janela.drawText("Tempo esgotado! VITÓRIA", 400, 300, Color.RED);
-                janela.update();
-                try {
-                    Thread.sleep(3000);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-                janela.exit();
-                System.exit(0);
-            }
-
-            // Movimenta o jogador e verifica as teclas pressionadas
-            player.controle(janela, teclado);
-            player.caminho(cena);
-            cena.moveScene(player);
-            player.x += cena.getXOffset();
-            player.y += cena.getYOffset();
-            player.draw();
-
-            player.life(janela);
-
-            // Gera novos zumbis periodicamente (a cada intervalo)
-            if (tempoAtual - ultimoSpawn >= intervaloGeracao) {
-                gerarZumbis();
-                ultimoSpawn = tempoAtual;
-            }
-
-            // Atualiza e desenha os zumbis
-            for (int i = 0; i < numZumbis; i++) {
-                if (zumbis[i] != null) {
-                    zumbis[i].caminho(cena);
-                    zumbis[i].follow(player.x, player.y);
-                    zumbis[i].x += cena.getXOffset();
-                    zumbis[i].y += cena.getYOffset();
-                    zumbis[i].draw();
-                    player.atirar(janela, cena, teclado, zumbis[i]);
-                    zumbis[i].atacar(player, janela);
-                }
-            }
-
-            janela.update();
+        if (tempoRestante <= 0) {
+            return EstadoJogo.VITORIA;
         }
+
+        // Movimenta o jogador e verifica as teclas pressionadas
+        player.controle(janela, teclado);
+        player.caminho(cena);
+        cena.moveScene(player);
+        player.x += cena.getXOffset();
+        player.y += cena.getYOffset();
+
+        player.atirar(teclado);
+        player.tiros.atualizar(janela, cena.getXOffset(), cena.getYOffset());
+        player.tiros.desenhar();
+        player.draw();
+
+        // Atualiza e desenha os zumbis
+        for (int i = 0; i < numZumbis; i++) {
+            Enemi zumbi = zumbis[i];
+            if (!zumbi.estaVivo()) {
+                continue;
+            }
+            zumbi.caminho(cena);
+            zumbi.follow(player.x, player.y);
+            zumbi.x += cena.getXOffset();
+            zumbi.y += cena.getYOffset();
+            zumbi.draw();
+            player.tiros.verificarAcerto(zumbi);
+            if (zumbi.atacar(player)) {
+                new Sound(URL.audio("hit.wav")).play();  // Som do ataque
+            }
+        }
+
+        player.life(janela);
+
+        // Gera novos zumbis periodicamente (a cada intervalo)
+        if (tempoAtual - ultimoSpawn >= intervaloGeracao) {
+            gerarZumbis();
+            ultimoSpawn = tempoAtual;
+        }
+
+        if (player.vida <= 0) {
+            return EstadoJogo.GAME_OVER;
+        }
+
+        janela.update();
+        return EstadoJogo.JOGANDO;
     }
 
-    // Método para gerar zumbis aleatórios
+    // Escreve a mensagem de fim de jogo sobre o último quadro
+    public void mostrarFim(EstadoJogo estado) {
+        if (estado == EstadoJogo.VITORIA) {
+            janela.drawText("Tempo esgotado! VITÓRIA", 400, 300, Color.RED, new Font("Arial", Font.BOLD, 20));
+        } else {
+            janela.drawText("GAME OVER", 400, 300, Color.WHITE, new Font("Arial", Font.BOLD, 30));
+            new Sound(URL.audio("GAME_OVER.wav")).play();  // Som de game over
+        }
+        janela.update();
+    }
+
+    // Gera até 2 zumbis por vez, sem passar do limite total
     private void gerarZumbis() {
-        if (numZumbis < maxZumbi) {
-            int n = 2;
-
-            // Não gerar mais zumbis se o número total ultrapassar 20
-            if (numZumbis + n > maxZumbi) {
-                n = maxZumbi - numZumbis;  // Ajusta o número de zumbis a serem gerados
+        for (int i = 0; i < 2 && numZumbis < maxZumbi; i++) {
+            Enemi zumbi = criarZumbiEmPosicaoLivre();
+            if (zumbi == null) {
+                return;  // Sem lugar agora: tenta de novo no próximo ciclo
             }
+            zumbis[numZumbis] = zumbi;
+            numZumbis++;  // Incrementa o contador de zumbis
+        }
+    }
 
-            // Geração de zumbis
-            for (int i = 0; i < n; i++) {
-                if (numZumbis < maxZumbi) {
-                    int xz = random.nextInt((int) janela.getWidth());
-                    int yz = random.nextInt((int) janela.getHeight());
-                    zumbis[numZumbis] = new Enemi(xz, yz);
-                    numZumbis++;  // Incrementa o contador de zumbis
-                }
+    // Sorteia posições visíveis até achar uma longe do jogador e fora das paredes
+    private Enemi criarZumbiEmPosicaoLivre() {
+        Enemi zumbi = new Enemi(0, 0);
+        for (int i = 0; i < TENTATIVAS_SPAWN; i++) {
+            zumbi.x = random.nextInt(janela.getWidth() - zumbi.width);
+            zumbi.y = random.nextInt(janela.getHeight() - zumbi.height);
+
+            double distancia = Math.hypot(zumbi.x - player.x, zumbi.y - player.y);
+            if (distancia >= DISTANCIA_MINIMA_SPAWN && !zumbi.encostaEmParede(cena)) {
+                return zumbi;
             }
         }
+        return null;
     }
 }
