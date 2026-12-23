@@ -63,6 +63,7 @@ Fluxo: `MENU` → `ENTER` → `JOGANDO` → `GAME_OVER` (5 s) ou `VITORIA` (3 s)
 ## Regras do jogo
 
 - 40 s de partida, 3 vidas.
+- O jogo roda a 60 quadros por segundo (`QUADROS_POR_SEGUNDO` em `Main`). As velocidades são em pixels por quadro: jogador 1, zumbi 0,3, tiro 20.
 - A cada 5 s surgem 2 zumbis, até 20 por partida. Os mortos contam no limite.
 - Zumbi encostado tira 1 vida, no máximo uma vez por segundo cada um.
 - Um tiro mata um zumbi. Tiros atravessam paredes.
@@ -80,8 +81,8 @@ Fluxo: `MENU` → `ENTER` → `JOGANDO` → `GAME_OVER` (5 s) ou `VITORIA` (3 s)
 | O jogador usava `Zumbi_03.png` | Usa `player.png` |
 | Import sem uso de `org.jetbrains.annotations.NotNull` impedia compilar fora do IntelliJ | Import e dependência no `.iml` removidos |
 | O código pedia `GAME_OVER.WAV`, mas o arquivo é `GAME_OVER.wav` (falha no Linux) | Nome corrigido |
+| Sem limite de quadros: a velocidade dependia da máquina, e o texto do tempo piscava | 60 quadros por segundo e uma única troca de tela por quadro |
 
 ## Limitações conhecidas
 
-- Não há limite de quadros por segundo: a velocidade depende da máquina. `Cenario.atualizar()` chama `janela.update()` duas vezes por quadro, como no original; tirar uma delas muda o ritmo do jogo. O texto do tempo pode piscar por causa disso.
 - `Player.changeSprite` não é usado e quebraria se fosse, porque `spriteOriginal` nunca recebe valor.

@@ -6,9 +6,15 @@ import jplay.URL;
 import jplay.Window;
 
 import java.awt.event.KeyEvent;
+import java.util.concurrent.locks.LockSupport;
 
 
 public class Main {
+
+    // As velocidades dos personagens e dos tiros são em pixels por quadro, então
+    // este limite define o ritmo do jogo e o mantém igual em qualquer máquina.
+    private static final int QUADROS_POR_SEGUNDO = 60;
+    private static final long DURACAO_QUADRO = 1_000_000_000L / QUADROS_POR_SEGUNDO;
 
     private static final long DURACAO_GAME_OVER = 5000;
     private static final long DURACAO_VITORIA = 3000;
@@ -21,6 +27,7 @@ public class Main {
 
         EstadoJogo estado = EstadoJogo.MENU;
         Cenario cenario = null;
+        long proximoQuadro = System.nanoTime();
 
         while(true) {
             switch (estado) {
@@ -49,7 +56,19 @@ public class Main {
                     estado = EstadoJogo.MENU;
                     break;
             }
+
+            proximoQuadro = esperarQuadro(proximoQuadro);
         }
+    }
+
+    // Dorme até a hora do próximo quadro e devolve a hora do quadro seguinte
+    private static long esperarQuadro(long proximoQuadro) {
+        long agora = System.nanoTime();
+        if (agora > proximoQuadro + DURACAO_QUADRO) {
+            return agora + DURACAO_QUADRO;  // Atrasou: recomeça a contagem sem acelerar para compensar
+        }
+        LockSupport.parkNanos(proximoQuadro - agora);
+        return proximoQuadro + DURACAO_QUADRO;
     }
 
     // O JPlay guarda o toque até alguém consultar a tecla. Sem isto, um ENTER ou A
